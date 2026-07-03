@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>通话检核系统 - AI销服</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">📞 通话检核系统</div>
+  <div class="nav-links">
+    <button class="nav-btn active" data-tab="upload">录音上传</button>
+    <button class="nav-btn" data-tab="reports">报告中心</button>
+    <button class="nav-btn" data-tab="settings">检核设置</button>
+  </div>
+  </div>
+</nav>
+<div class="container">
+
+  <!-- =================== 上传页面 =================== -->
+  <section id="tab-upload" class="tab active">
+    <div class="section-header">
+      <h2>上传录音材料</h2>
+      <p>支持批量上传音频文件或ASR文字，可选择日期进行检核</p>
+    </div>
+    <div class="upload-zone" id="uploadZone">
+      <div class="upload-icon">📁</div>
+      <p>拖拽文件到此处，或 <button class="btn-primary small" onclick="document.getElementById('fileInput').click()">选择文件</button></p>
+      <p class="upload-hint">支持格式: .mp3, .wav, .m4a, .aac, .flac, .txt, .csv, .json, .md, .xls, .xlsx, .docx</p>
+      <input type="file" id="fileInput" multiple accept=".mp3,.wav,.m4a,.aac,.flac,.txt,.csv,.json,.md,.xls,.xlsx,.docx" hidden>
+    </div>
+    <div class="file-list" id="fileList"></div>
+    <div class="upload-controls">
+      <div class="form-group">
+        <label>检核日期</label>
+        <input type="date" id="auditDate" value="">
+      </div>
+      <div class="form-group">
+        <label>来源方标识（可选）</label>
+        <input type="text" id="partyTag" placeholder="如: 经销商A / 厂家B">
+      </div>
+      <button class="btn-primary" id="startAuditBtn" onclick="startAudit()">🚀 开始AI检核</button>
+    </div>
+    <div class="audit-progress" id="auditProgress" style="display:none">
+      <h3>检核进行中...</h3>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div id="progressDetail"></div>
+    </div>
+  </section>
+
+  <!-- =================== 报告中心 =================== -->
+  <section id="tab-reports" class="tab">
+    <div class="section-header">
+      <h2>报告中心</h2>
+    </div>
+    <div class="report-date-picker">
+      <label>选择日期：</label>
+      <input type="date" id="reportDate" onchange="loadReports()">
+    </div>
+    <div class="tabs-row">
+      <button class="tab-btn active" data-subtab="individual" onclick="switchSubTab('individual')">个人报告</button>
+      <button class="tab-btn" data-subtab="org" onclick="switchSubTab('org')">组织单日报告</button>
+    </div>
+    <div id="subtab-individual" class="subtab active">
+      <div class="report-list" id="reportList"></div>
+      <div class="report-detail" id="reportDetail" style="display:none">
+        <div class="detail-header">
+          <h3 id="reportTitle"></h3>
+          <button class="btn-secondary small" onclick="exportPDF()">📄 导出PDF</button>
+        </div>
+        <!-- 发展式报告 -->
+        <div id="markdownReport" class="developmental-report"></div>
+      </div>
+    </div>
+    <div id="subtab-org" class="subtab">
+        <!-- AI 组织报告 -->
+        <div style="margin-bottom:16px">
+          <button class="btn-primary" onclick="generateAIOrgReport()" id="btnGenOrgReport">🧠 生成AI组织报告</button>
+          <span id="orgReportStatus" style="font-size:13px;color:var(--text-2);margin-left:12px"></span>
+        </div>
+        <div id="aiOrgReport" style="display:none" class="developmental-report"></div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:20px 0">
+
+        <!-- 本地组织报告（概览） -->
+        <div id="orgSummary" style="display:none">
+          <h3>组织单日报告概览</h3>
+          <div id="orgStats"></div>
+          <div class="detail-section">
+            <h4>📋 逐个查看记录</h4>
+            <div id="orgRecords"></div>
+          </div>
+          <button class="btn-secondary small" onclick="exportOrgPDF()">📄 导出组织报告</button>
+        </div>
+    </div>
+  </section>
+
+  <!-- =================== 检核设置 =================== -->
+  <section id="tab-settings" class="tab">
+    <div class="section-header">
+      <h2>检核设置</h2>
+      <p>管理 AI 提示词与检核标准</p>
+    </div>
+
+    <!-- 提示词管理 -->
+    <div class="settings-block">
+      <h3>📝 AI 提示词（Prompt）</h3>
+      <p style="font-size:13px;color:var(--text-2);margin-bottom:12px">
+        当前版本：<strong id="promptVersionDisplay">加载中...</strong> ·
+        <a href="javascript:;" onclick="exportPrompt()" style="color:var(--accent)">导出提示词</a> ·
+        <label style="color:var(--accent);cursor:pointer">
+          导入提示词<input type="file" id="promptFileInput" accept=".json" style="display:none" onchange="importPrompt(this)">
+        </label>
+      </p>
+      <div id="promptPreview" style="background:var(--surface-2);border-radius:8px;padding:12px;font-size:12px;max-height:200px;overflow:auto;color:var(--text-2);margin-bottom:12px">正在加载提示词预览...</div>
+      <p style="font-size:12px;color:var(--text-3)">导入的提示词将保存到浏览器本地，刷新页面后生效。要恢复默认提示词，请清除本地数据。</p>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:20px 0">
+
+    <!-- 检核标准管理 -->
+    <div class="section-header" style="margin-top:20px">
+      <h3>📋 检核标准</h3>
+    </div>
+    <div id="dimensionsConfig"></div>
+    <button class="btn-secondary" onclick="addFieldset('dimensionGroups')">➕ 添加检核维度组</button>
+  </section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/showdown@2.1.0/dist/showdown.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

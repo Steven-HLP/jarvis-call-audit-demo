@@ -1,0 +1,29 @@
+# 备份文件
+*.backup-*
+*.bak
+
+# 测试文件
+test-*.js
+*-test.js
+node_modules/
+
+# 临时文件
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE 文件
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python 临时文件（用于测试）
+*.py
+!skill-*.py
+
+# 提取的测试数据
+extracted_*.json
+generate_*.py
+strengthen_*.py
